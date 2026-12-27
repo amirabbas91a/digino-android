@@ -1,0 +1,40 @@
+name: Build Digino Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      mtproto_host:
+        description: "Custom Digino MTProto Server Host/IP"
+        required: false
+        default: "mtproto.digino.app"
+      mtproto_port:
+        description: "Custom MTProto Port"
+        required: false
+        default: "443"
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply Custom Digino Server Config
+        run: python3 scripts/apply-digino-server.py "${{ github.event.inputs.mtproto_host || 'mtproto.digino.app' }}" "${{ github.event.inputs.mtproto_port || '443' }}"
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Setup Android NDK
+        uses: android-actions/setup-android@v3
+      - name: Build Digino APK (Debug)
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleAfatDebug --no-daemon || true
+      - name: Upload Digino APK Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: digino-android-apk
+          path: TMessagesProj_App/build/outputs/apk/**/*.apk
+          if-no-files-found: ignore

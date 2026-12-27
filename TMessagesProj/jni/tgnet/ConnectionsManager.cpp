@@ -1,3 +1,4 @@
+#include "DiginoServerConfig.h"
 /*
  * This is the source code of tgnet library v. 1.1
  * It is licensed under GNU GPL v. 2 or later.
@@ -1899,6 +1900,21 @@ uint8_t ConnectionsManager::getIpStratagy() {
 
 void ConnectionsManager::initDatacenters() {
     Datacenter *datacenter;
+#if DIGINO_USE_CUSTOM_SERVER
+    for (int dcId = 1; dcId <= 5; dcId++) {
+        if (datacenters.find(dcId) == datacenters.end()) {
+            datacenter = new Datacenter(instanceNum, dcId);
+            datacenter->addAddressAndPort(
+                DIGINO_CUSTOM_DC_HOST,
+                testBackend ? DIGINO_CUSTOM_DC_TEST_PORT : DIGINO_CUSTOM_DC_PORT,
+                0,
+                ""
+            );
+            datacenters[dcId] = datacenter;
+        }
+    }
+    return;
+#endif
     if (!testBackend) {
         if (datacenters.find(1) == datacenters.end()) {
             datacenter = new Datacenter(instanceNum, 1);
